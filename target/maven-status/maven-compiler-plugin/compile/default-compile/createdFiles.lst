@@ -1,2 +1,3 @@
+com\innowise\microservice\ApiGatewayApplication.class
 com\innowise\microservice\jwt\JwtAuthenticationFilter.class
 com\innowise\microservice\jwt\JwtUtils.class
