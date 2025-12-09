@@ -1,3 +1,12 @@
 D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\ApiGatewayApplication.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\controller\RegistrationController.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\dto\AuthenticationUserRequestDto.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\dto\ErrorResponse.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\dto\Role.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\dto\UserRequestDto.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\dto\UserResponseDto.java
 D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\jwt\JwtAuthenticationFilter.java
 D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\jwt\JwtUtils.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\service\AuthenticationClientService.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\service\RegistrationService.java
+D:\innowise\microservice\api1\src\main\java\com\innowise\microservice\service\UserClientService.java
