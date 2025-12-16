@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
 
 /**
  * Client that interacts with Authentication Service.
@@ -26,17 +27,15 @@ public class AuthenticationClientService {
     /**
      * Creating a user via Authentication Service.
      */
-    public void createAuthUser(AuthenticationUserRequestDto requestDto) {
-        try {
-            webClient.post()
-                    .uri("/authentication/register")
-                    .bodyValue(requestDto)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .block();
-        } catch (WebClientResponseException ex) {
-            throw new UserCreationException(ex.getMessage());
-        }
+    public Mono<Void> createAuthUser(AuthenticationUserRequestDto requestDto) {
+        return webClient.post()
+                .uri("/authentication/register")
+                .bodyValue(requestDto)
+                .retrieve()
+                .toBodilessEntity()
+                .then()
+                .onErrorMap(WebClientResponseException.class,
+                        ex -> new UserCreationException(ex.getMessage()));
     }
 
     /**
@@ -44,16 +43,14 @@ public class AuthenticationClientService {
      *
      * @param id User's ID.
      */
-    public void deleteAuthUser(Long id) {
-        try {
-            webClient.delete()
-                    .uri("/admin/users/delete/{id}", id)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .block();
-        } catch (WebClientResponseException ex) {
-            throw new RollbackException(ex.getMessage());
-        }
+    public Mono<Void> deleteAuthUser(Long id) {
+        return webClient.delete()
+                .uri("/admin/users/delete/{id}", id)
+                .retrieve()
+                .toBodilessEntity()
+                .then()
+                .onErrorMap(WebClientResponseException.class,
+                        ex -> new RollbackException(ex.getMessage()));
     }
 
     /**
@@ -61,15 +58,13 @@ public class AuthenticationClientService {
      *
      * @param username User's username.
      */
-    public void deleteAuthUserByUsername(String username) {
-        try {
-            webClient.delete()
-                    .uri("/admin/users/delete/username/{username}", username)
-                    .retrieve()
-                    .toBodilessEntity()
-                    .block();
-        } catch (WebClientResponseException ex) {
-            throw new RollbackException(ex.getMessage());
-        }
+    public Mono<Void> deleteAuthUserByUsername(String username) {
+        return webClient.delete()
+                .uri("/internal/delete/username/{username}", username)
+                .retrieve()
+                .toBodilessEntity()
+                .then()
+                .onErrorMap(WebClientResponseException.class,
+                        ex -> new RollbackException(ex.getMessage()));
     }
 }

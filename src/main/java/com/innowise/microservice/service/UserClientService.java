@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
 
 /**
  * Client that interacts with User Service.
@@ -27,36 +28,33 @@ public class UserClientService {
     /**
      * Creates a user via User Service.
      *
-     * @param userRequestDto User's information in a request format.
+     * @param userDto User's information in a request format.
      * @return Created user.
      */
-    public UserResponseDto createUser(UserRequestDto userRequestDto) {
-        try {
-            return webClient.post()
-                    .uri("/users/add")
-                    .bodyValue(userRequestDto)
-                    .retrieve()
-                    .bodyToMono(UserResponseDto.class)
-                    .block();
-        } catch (WebClientResponseException ex) {
-            throw new UserCreationException(ex.getMessage());
-        }
+    public Mono<UserResponseDto> createUserInternal(UserRequestDto userDto) {
+        return webClient.post()
+                .uri("/users/internal/add")
+                .bodyValue(userDto)
+                .retrieve()
+                .bodyToMono(UserResponseDto.class)
+                .onErrorMap(WebClientResponseException.class,
+                        ex ->
+                                new UserCreationException("Error occurred while creating a user: " + ex.getMessage()));
     }
+
 
     /**
      * Deletes a user via User Service.
      *
      * @param id User's id.
      */
-    public void deleteUser(long id) {
-        try {
-            webClient.delete()
-                    .uri("/users/delete/{id}", id)
-                    .retrieve()
-                    .bodyToMono(Void.class)
-                    .block();
-        } catch (WebClientResponseException ex) {
-            throw new UserDeletingException(ex.getMessage());
-        }
+    public Mono<Void> deleteUser(long id) {
+        return webClient.delete()
+                .uri("/users/internal/delete/{id}", id)
+                .retrieve()
+                .toBodilessEntity()
+                .then()
+                .onErrorMap(WebClientResponseException.class,
+                        ex -> new UserDeletingException(ex.getMessage()));
     }
 }

@@ -1,11 +1,11 @@
 package com.innowise.microservice.service;
 
-import com.innowise.microservice.dto.AuthenticationUserRequestDto;
-import com.innowise.microservice.dto.Role;
-import com.innowise.microservice.dto.UserRequestDto;
-import com.innowise.microservice.dto.UserResponseDto;
+import com.innowise.microservice.dto.*;
 import com.innowise.microservice.exception.FailedRegistrationException;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Service class for managing registration process.
@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class RegistrationService {
 
+    private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
     private final UserClientService userClientService;
     private final AuthenticationClientService authenticationClientService;
 
@@ -25,28 +26,36 @@ public class RegistrationService {
     /**
      * Registers a user.
      *
-     * @param username User's username.
-     * @param password User's password.
-     * @param role User's role inside an application.
-     * @param userRequestDto User's information in a request format.
+     * @param requestDto Combined registration DTO.
+     * @return Mono signaling completion or error.
      */
-    public void registerUser(String username, String password, Role role, UserRequestDto userRequestDto) {
-        try {
-            AuthenticationUserRequestDto authUserDto = new AuthenticationUserRequestDto(username, password, role);
-            authenticationClientService.createAuthUser(authUserDto);
-        } catch (Exception ex) {
-            throw new FailedRegistrationException(ex.getMessage());
-        }
+    public Mono<Void> registerUser(RegistrationRequestDto requestDto) {
+        AuthenticationUserRequestDto authUserDto = new AuthenticationUserRequestDto(
+                requestDto.getEmail(),
+                requestDto.getPassword(),
+                requestDto.getRole()
+        );
 
-        try {
-            userClientService.createUser(userRequestDto);
-        } catch (Exception ex) {
-            try {
-                authenticationClientService.deleteAuthUserByUsername(username);
-            } catch (Exception exAuth) {
-                throw new RuntimeException("Error occurred while deleting user profile", exAuth);
-            }
-            throw new FailedRegistrationException(ex.getMessage());
-        }
+        log.info("Starting registration for user: {}", requestDto.getEmail());
+
+        return authenticationClientService.createAuthUser(authUserDto)
+                .doOnSuccess(unused -> log.info("Auth user created: {}", requestDto.getEmail()))
+                .then(userClientService.createUserInternal(requestDto.getUserInfo())
+                                .doOnSuccess(unused -> log.info("User profile created: {}",
+                                        requestDto.getEmail()))
+                                .then())
+                .onErrorResume(ex -> {
+                    log.error("Error during registration for {}: {}", requestDto.getEmail(), ex.getMessage(), ex);
+                    return authenticationClientService.deleteAuthUserByUsername(requestDto.getEmail())
+                            .doOnSuccess(unused -> log.info("Rollback successful for auth user {}",
+                                    requestDto.getEmail()))
+                            .onErrorResume(rollbackEx -> {
+                                log.error("Rollback failed for auth user {}: {}", requestDto.getEmail(),
+                                        rollbackEx.getMessage(), rollbackEx);
+                                return Mono.empty();
+                            })
+                            .then(Mono.error(new FailedRegistrationException("Registration failed: " +
+                                    ex.getMessage())));
+                });
     }
 }

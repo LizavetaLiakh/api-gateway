@@ -1,5 +1,8 @@
 package com.innowise.microservice.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -11,17 +14,21 @@ import lombok.Data;
 public class AuthenticationUserRequestDto {
 
     /**
-     * Username of the user.
+     * Email of the user.
      */
-    private String username;
+    @NotBlank
+    @Email
+    private String email;
 
     /**
      * Password of the user.
      */
+    @NotBlank
     private String password;
 
     /**
      * Role of the user. Can be administrator or simple user.
      */
+    @NotNull
     private Role role;
 }

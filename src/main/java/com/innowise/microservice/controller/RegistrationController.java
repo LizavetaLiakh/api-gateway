@@ -1,14 +1,14 @@
 package com.innowise.microservice.controller;
 
+import com.innowise.microservice.dto.RegistrationRequestDto;
 import com.innowise.microservice.dto.Role;
 import com.innowise.microservice.dto.UserRequestDto;
 import com.innowise.microservice.service.RegistrationService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/registration")
@@ -23,20 +23,16 @@ public class RegistrationController {
     /**
      * Registers a new user.
      *
-     * @param username User's username.
-     * @param password User's password.
-     * @param role User's role inside the application.
-     * @param userRequestDto User's information.
+     * @param requestDto User's profile information.
      * @return Message about success or fail.
      */
-    public ResponseEntity<String> registerUser(@RequestParam String username, @RequestParam String password,
-                                               @RequestParam(defaultValue = "USER") Role role,
-                                               @RequestBody UserRequestDto userRequestDto) {
-        try {
-            registrationService.registerUser(username, password, role, userRequestDto);
-            return ResponseEntity.status(HttpStatus.CREATED).body("Registration success");
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Registration failed");
-        }
+    @PostMapping
+    public Mono<ResponseEntity<String>> registerUser(@Valid @RequestBody RegistrationRequestDto requestDto) {
+        return registrationService.registerUser(requestDto)
+                .thenReturn(ResponseEntity.status(HttpStatus.CREATED).body("Registration success"))
+                .onErrorResume(ex -> Mono.just(
+                        ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body("Registration failed: " + ex.getMessage())
+                ));
     }
 }

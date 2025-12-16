@@ -12,7 +12,7 @@ import java.util.List;
 
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
-    private static final List<String> EXCLUDED_PATHS = List.of("/login", "/register");
+    private static final List<String> EXCLUDED_PATHS = List.of("/login", "/register", "/registration");
     private final JwtUtils jwtUtils;
 
     public JwtAuthenticationFilter(JwtUtils jwtUtils) {
