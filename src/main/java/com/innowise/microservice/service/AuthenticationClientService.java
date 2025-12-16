@@ -9,6 +9,10 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
+import org.springframework.core.ParameterizedTypeReference;
+
+import java.util.Map;
+
 /**
  * Client that interacts with Authentication Service.
  * Used in API Gateway for creating and deleting Authentication users.
@@ -66,5 +70,21 @@ public class AuthenticationClientService {
                 .then()
                 .onErrorMap(WebClientResponseException.class,
                         ex -> new RollbackException(ex.getMessage()));
+    }
+
+    /**
+     * Authenticates a user via Authentication Service.
+     *
+     * @param requestDto User's login credentials (email + password)
+     * @return Mono with tokens map if successful
+     */
+    public Mono<Map<String, String>> authenticateUser(AuthenticationUserRequestDto requestDto) {
+        return webClient.post()
+                .uri("/authentication/login")
+                .bodyValue(requestDto)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, String>>() {})
+                .onErrorMap(WebClientResponseException.class,
+                        ex -> new RuntimeException("Authentication failed: " + ex.getMessage(), ex));
     }
 }
